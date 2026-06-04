@@ -1,0 +1,936 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Rocket, 
+  BookOpen, 
+  Sparkles, 
+  Award, 
+  ChevronRight, 
+  RotateCcw, 
+  Volume2, 
+  VolumeX, 
+  Info, 
+  ArrowLeft, 
+  Compass, 
+  CheckCircle2, 
+  XCircle,
+  HelpCircle,
+  User,
+  Star
+} from 'lucide-react';
+
+// ข้อมูลดาวเคราะห์และคำศัพท์ภาษาจีนดาราศาสตร์
+const ASTRO_VOCAB = [
+  { id: 'sun', zh: '太阳', pinyin: 'tài yáng', th: 'ดวงอาทิตย์', symbol: '☀️', color: 'from-amber-400 to-red-600', desc: 'เป็นดาวฤกษ์ที่เป็นศูนย์กลางของระบบสุริยะ แหล่งพลังงานที่สำคัญที่สุดของสิ่งมีชีวิต', element: 'ธาตุไฟ (ในระบบหยินหยาง คือ พลังหยางขั้นสุด)' },
+  { id: 'mercury', zh: '水星', pinyin: 'shuǐ xīng', th: 'ดาวพุธ', symbol: '☿️', emoji: '🪐', color: 'from-gray-400 to-blue-500', desc: 'ดาวเคราะห์ที่อยู่ใกล้ดวงอาทิตย์ที่สุด ในภาษาจีนคำว่า 水 (shuǐ) แปลว่า น้ำ', element: 'ธาตุน้ำ (ดาวแห่งน้ำ)' },
+  { id: 'venus', zh: '金星', pinyin: 'jīn xīng', th: 'ดาวศุกร์', symbol: '♀️', emoji: '⭐', color: 'from-yellow-300 to-amber-500', desc: 'ดาวเคราะห์ที่สว่างที่สุดบนท้องฟ้ายามค่ำคืน ในภาษาจีนคำว่า 金 (jīn) แปลว่า ทองหรือโลหะ', element: 'ธาตุทอง/โลหะ (ดาวแห่งทอง)' },
+  { id: 'earth', zh: '地球', pinyin: 'dì qiú', th: 'โลก', symbol: '🌍', color: 'from-blue-400 to-emerald-500', desc: 'บ้านของเรา ดาวเคราะห์ดวงเดียวที่มีสิ่งมีชีวิตและมีน้ำในสถานะของเหลวปริมาณมาก', element: 'ดินและน้ำ (地 แปลว่า แผ่นดิน, 球 แปลว่า ทรงกลม)' },
+  { id: 'moon', zh: '月球', pinyin: 'yuè qiú', th: 'ดวงจันทร์', symbol: '🌙', color: 'from-slate-200 to-slate-400', desc: 'ดาวบริวารเพียงดวงเดียวของโลก ส่องสว่างในยามค่ำคืนและมีอิทธิพลต่อปรากฏการณ์น้ำขึ้น-น้ำลง', element: 'พลังหยิน (ดวงจันทร์เป็นตัวแทนของความสงบและกลางคืน)' },
+  { id: 'mars', zh: '火星', pinyin: 'huǒ xīng', th: 'ดาวอังคาร', symbol: '♂️', emoji: '🔴', color: 'from-red-500 to-orange-600', desc: 'ดาวเคราะห์สีแดงเนื่องจากมีเหล็กออกไซด์อยู่มากบนพื้นผิว ในภาษาจีนคำว่า 火 (huǒ) แปลว่า ไฟ', element: 'ธาตุไฟ (ดาวแห่งไฟ)' },
+  { id: 'jupiter', zh: '木星', pinyin: 'mù xīng', th: 'ดาวพฤหัสบดี', symbol: '♃', emoji: '🟤', color: 'from-amber-600 to-yellow-700', desc: 'ดาวเคราะห์ที่ใหญ่ที่สุดในระบบสุริยะ ในภาษาจีนคำว่า 木 (mù) แปลว่า ไม้', element: 'ธาตุไม้ (ดาวแห่งไม้)' },
+  { id: 'saturn', zh: '土星', pinyin: 'tǔ xīng', th: 'ดาวเสาร์', symbol: '♄', emoji: '🪐', color: 'from-yellow-600 to-yellow-800', desc: 'ดาวเคราะห์ที่มีวงแหวนน้ำแข็งและหินล้อมรอบอย่างสวยงาม ในภาษาจีนคำว่า 土 (tǔ) แปลว่า ดิน', element: 'ธาตุดิน (ดาวแห่งดิน)' },
+  { id: 'uranus', zh: '天王星', pinyin: 'tiān wáng xīng', th: 'ดาวยูเรนัส', symbol: '⛢', emoji: '🔵', color: 'from-cyan-400 to-teal-500', desc: 'ดาวเคราะห์ยักษ์น้ำแข็งสีฟ้าอ่อน หมุนตะแคงเกือบ 90 องศา คำว่า 天王 แปลว่า ราชาแห่งท้องฟ้า', element: 'ราชาแห่งท้องฟ้า' },
+  { id: 'neptune', zh: '海王星', pinyin: 'hǎi wáng xīng', th: 'ดาวเนปจูน', symbol: '♆', emoji: '🔷', color: 'from-blue-600 to-indigo-900', desc: 'ดาวเคราะห์ที่อยู่ไกลที่สุด มีพายุรุนแรงและมีสีน้ำเงินเข้ม คำว่า 海王 แปลว่า ราชาแห่งมหาสมุทร', element: 'ราชาแห่งมหาสมุทร' },
+  { id: 'astronaut', zh: '宇航员', pinyin: 'yǔ háng yuán', th: 'นักบินอวกาศ', symbol: '👨‍🚀', color: 'from-purple-400 to-pink-500', desc: 'ผู้ที่ได้รับการฝึกฝนให้เดินทางไปปฏิบัติภารกิจบนยานอวกาศ', element: 'คำศัพท์อวกาศทั่วไป' },
+  { id: 'blackhole', zh: '黑洞', pinyin: 'hēi dòng', th: 'หลุมดำ', symbol: '🕳️', color: 'from-purple-900 to-black', desc: 'บริเวณในอวกาศที่มีแรงโน้มถ่วงสูงมาก แม้แต่แสงก็ไม่สามารถเล็ดลอดออกมาได้', element: 'คำศัพท์อวกาศทั่วไป' }
+];
+
+export default function App() {
+  const [screen, setScreen] = useState('home'); // home, dictionary, match-game, quiz-game, certificate
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [score, setScore] = useState(0);
+  const [highScore, setHighScore] = useState(() => {
+    return parseInt(localStorage.getItem('astro_chinese_highscore') || '0', 10);
+  });
+
+  // State สำหรับดนตรี/เสียงพูดจำลอง
+  const triggerAudioText = (text) => {
+    if (!soundEnabled) return;
+    try {
+      const speech = new SpeechSynthesisUtterance(text);
+      speech.lang = 'zh-CN';
+      speech.rate = 0.85;
+      window.speechSynthesis.speak(speech);
+    } catch (e) {
+      console.log("Speech synthesis not supported");
+    }
+  };
+
+  const updateHighScore = (newScore) => {
+    if (newScore > highScore) {
+      setHighScore(newScore);
+      localStorage.setItem('astro_chinese_highscore', newScore.toString());
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-between font-sans relative overflow-hidden select-none select-none">
+      {/* เอฟเฟกต์พื้นหลังอวกาศ */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-indigo-950 via-slate-950 to-black z-0"></div>
+      
+      {/* ดาวระยิบระยับ (Animated Background Stars) */}
+      <div className="absolute inset-0 opacity-40 pointer-events-none z-0">
+        <div className="absolute w-1 h-1 bg-white rounded-full top-10 left-10 animate-ping duration-1000"></div>
+        <div className="absolute w-2 h-2 bg-yellow-200 rounded-full top-24 right-20 animate-pulse"></div>
+        <div className="absolute w-1 h-1 bg-blue-300 rounded-full bottom-36 left-28 animate-pulse duration-700"></div>
+        <div className="absolute w-2 h-2 bg-purple-300 rounded-full bottom-20 right-32 animate-ping duration-3000"></div>
+        <div className="absolute w-1.5 h-1.5 bg-white rounded-full top-1/2 left-12 animate-pulse duration-1000"></div>
+        <div className="absolute w-1 h-1 bg-white rounded-full top-1/3 right-1/4 animate-pulse"></div>
+      </div>
+
+      {/* แถบด้านบนสุด (Header) */}
+      <header className="w-full max-w-md px-4 py-3 flex justify-between items-center z-10 backdrop-blur-md bg-slate-900/40 border-b border-indigo-950/50">
+        <div className="flex items-center gap-1.5" onClick={() => setScreen('home')}>
+          <Rocket className="w-5 h-5 text-indigo-400 animate-bounce" />
+          <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-300 to-purple-400 tracking-wide text-sm">
+            AstroChinese
+          </span>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => setSoundEnabled(!soundEnabled)} 
+            className="p-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-indigo-300 border border-indigo-900/50 transition-all active:scale-95"
+            title={soundEnabled ? "ปิดเสียงอ่านภาษาจีน" : "เปิดเสียงอ่านภาษาจีน"}
+          >
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+          <div className="text-xs bg-indigo-950/60 border border-indigo-800/40 px-2.5 py-1 rounded-full text-indigo-300 font-semibold flex items-center gap-1">
+            <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400 animate-spin duration-3000" />
+            คะแนนสูงสุด: {highScore}
+          </div>
+        </div>
+      </header>
+
+      {/* หน้าจอหลักต่างๆ */}
+      <main className="w-full max-w-md flex-grow flex flex-col justify-center px-4 py-4 z-10 overflow-y-auto">
+        {screen === 'home' && (
+          <HomeScreen 
+            setScreen={setScreen} 
+            highScore={highScore}
+          />
+        )}
+        
+        {screen === 'dictionary' && (
+          <DictionaryScreen 
+            onBack={() => setScreen('home')} 
+            triggerAudioText={triggerAudioText} 
+          />
+        )}
+
+        {screen === 'match-game' && (
+          <MatchGameScreen 
+            onBack={() => setScreen('home')} 
+            triggerAudioText={triggerAudioText}
+            addScore={(pts) => {
+              const newScore = score + pts;
+              setScore(newScore);
+              updateHighScore(newScore);
+            }}
+            setScreen={setScreen}
+          />
+        )}
+
+        {screen === 'quiz-game' && (
+          <QuizGameScreen 
+            onBack={() => setScreen('home')} 
+            triggerAudioText={triggerAudioText}
+            updateHighScore={updateHighScore}
+            setScreen={setScreen}
+          />
+        )}
+
+        {screen === 'certificate' && (
+          <CertificateScreen 
+            onBack={() => {
+              setScore(0);
+              setScreen('home');
+            }} 
+          />
+        )}
+      </main>
+
+      {/* แถบล่างสุดแสดงข้อมูลผู้พัฒนาตลอดเวลา */}
+      <footer className="w-full max-w-md py-3 text-center text-[11px] text-slate-400/80 z-10 border-t border-slate-900/60 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center gap-0.5">
+        <div className="flex items-center gap-1 text-indigo-300 font-medium">
+          <User className="w-3 h-3 text-indigo-400" />
+          <span>ผู้พัฒนาเว็บแอปพลิเคชัน</span>
+        </div>
+        <p className="font-semibold text-slate-300">นางสาว รจนา ปวงชนะชัย ม.6/6 เลขที่ 19</p>
+        <p className="text-[9px] text-slate-500">โรงเรียนแม่สะเรียง "บริพัตรศึกษา" • สาระการเรียนรู้ภาษาจีน + ดาราศาสตร์</p>
+      </footer>
+    </div>
+  );
+}
+
+/* ==========================================================================
+   1. HOME SCREEN (หน้าแรกสุดแสนดึงดูด)
+   ========================================================================== */
+function HomeScreen({ setScreen, highScore }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-4 text-center space-y-6">
+      {/* โลโก้และอักษรนำสายตา */}
+      <div className="relative mb-2">
+        <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-600 opacity-75 blur-md animate-pulse"></div>
+        <div className="relative bg-slate-900 p-6 rounded-full border border-indigo-500/30 flex items-center justify-center">
+          <Rocket className="w-16 h-16 text-indigo-400 transform -rotate-45 animate-bounce duration-2000" />
+        </div>
+        <span className="absolute -top-1 -right-2 bg-yellow-400 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full rotate-12 shadow-lg animate-pulse flex items-center gap-0.5">
+          <Sparkles className="w-3 h-3 fill-slate-950" /> เรียนสนุก!
+        </span>
+      </div>
+
+      <div className="space-y-1">
+        <h1 className="text-3xl font-black tracking-tight text-white leading-tight">
+          ASTRO<span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-300 to-purple-400">CHINESE</span>
+        </h1>
+        <p className="text-xs text-indigo-200 font-medium tracking-wide uppercase">
+          ถอดรหัสภาษาจีน ทะยานสู่ทางช้างเผือก
+        </p>
+        <div className="h-0.5 w-24 bg-gradient-to-r from-transparent via-indigo-500 to-transparent mx-auto my-2"></div>
+      </div>
+
+      <p className="text-sm text-slate-300 max-w-xs leading-relaxed px-4">
+        สนุกไปกับการสำรวจระบบสุริยะ และฝึกฝนคำศัพท์ดาราศาสตร์ภาษาจีนที่เข้าใจง่ายที่สุด พร้อมท้าทายตนเองไปกับมินิเกมด่านอวกาศ!
+      </p>
+
+      {/* การเลือกโหมดเกมแบบสวยงาม */}
+      <div className="w-full space-y-3.5 px-2">
+        {/* โหมด 1: Dictionary */}
+        <button 
+          onClick={() => setScreen('dictionary')}
+          className="w-full group relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/50 p-4 border border-indigo-950 hover:border-cyan-500/50 transition-all duration-300 text-left flex items-center justify-between active:scale-98 shadow-md"
+        >
+          <div className="flex items-center gap-4">
+            <div className="bg-gradient-to-br from-cyan-500/20 to-blue-500/20 p-3 rounded-xl border border-cyan-500/30 text-cyan-400 group-hover:scale-110 transition-transform">
+              <Compass className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-bold text-white group-hover:text-cyan-300 transition-colors text-base flex items-center gap-1.5">
+                ดาราจักรคำศัพท์ <span className="text-[10px] bg-cyan-900/80 text-cyan-300 px-1.5 py-0.5 rounded-full font-normal">สำรวจ</span>
+              </h3>
+              <p className="text-xs text-slate-400">แตะเพื่อเรียนรู้อักษรจีน พินอิน และคำศัพท์ดาวเคราะห์</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-cyan-400 group-hover:translate-x-1 transition-all" />
+        </button>
+
+        {/* โหมด 2: Memory Match */}
+        <button 
+          onClick={() => setScreen('match-game')}
+          className="w-full group relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-purple-950/50 p-4 border border-purple-950 hover:border-purple-500/50 transition-all duration-300 text-left flex items-center justify-between active:scale-98 shadow-md"
+        >
+          <div className="flex items-center gap-4">
+            <div className="bg-gradient-to-br from-purple-500/20 to-pink-500/20 p-3 rounded-xl border border-purple-500/30 text-purple-400 group-hover:scale-110 transition-transform">
+              <BookOpen className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-bold text-white group-hover:text-purple-300 transition-colors text-base flex items-center gap-1.5">
+                การ์ดความจำคอสโม <span className="text-[10px] bg-purple-900/80 text-purple-300 px-1.5 py-0.5 rounded-full font-normal">มินิเกม</span>
+              </h3>
+              <p className="text-xs text-slate-400">จับคู่สัญลักษณ์ภาพอวกาศกับคำภาษาจีน ฝึกฝนสมอง</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-purple-400 group-hover:translate-x-1 transition-all" />
+        </button>
+
+        {/* โหมด 3: Quiz Flight */}
+        <button 
+          onClick={() => setScreen('quiz-game')}
+          className="w-full group relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-pink-950/50 p-4 border border-pink-950 hover:border-pink-500/50 transition-all duration-300 text-left flex items-center justify-between active:scale-98 shadow-md"
+        >
+          <div className="flex items-center gap-4">
+            <div className="bg-gradient-to-br from-pink-500/20 to-rose-500/20 p-3 rounded-xl border border-pink-500/30 text-pink-400 group-hover:scale-110 transition-transform">
+              <Rocket className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-bold text-white group-hover:text-pink-300 transition-colors text-base flex items-center gap-1.5">
+                ผจญภัยยานอวกาศ <span className="text-[10px] bg-pink-900/80 text-pink-300 px-1.5 py-0.5 rounded-full font-normal">ท้าทาย</span>
+              </h3>
+              <p className="text-xs text-slate-400">บินหลบอุกกาบาตโดยตอบคำศัพท์อวกาศภาษาจีนให้ถูก</p>
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-slate-500 group-hover:text-pink-400 group-hover:translate-x-1 transition-all" />
+        </button>
+      </div>
+
+      {/* ตราผู้พัฒนา */}
+      <div className="pt-2">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-950/40 border border-indigo-900/50 text-[11px] text-indigo-300 max-w-xs">
+          <Award className="w-4 h-4 text-yellow-400 animate-pulse" />
+          <span>โครงงานบูรณาการภาษาจีนและดาราศาสตร์</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ==========================================================================
+   2. GALAXY DICTIONARY (สำรวจระบบสุริยะเชิงลึก)
+   ========================================================================== */
+function DictionaryScreen({ onBack, triggerAudioText }) {
+  const [selectedBody, setSelectedBody] = useState(ASTRO_VOCAB[0]);
+
+  return (
+    <div className="flex flex-col h-full space-y-4">
+      {/* ส่วนบน */}
+      <div className="flex items-center justify-between">
+        <button 
+          onClick={onBack}
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors py-1.5 px-3 rounded-lg bg-slate-900/60 border border-slate-800"
+        >
+          <ArrowLeft className="w-4 h-4" /> ย้อนกลับ
+        </button>
+        <span className="text-xs font-bold text-cyan-400 bg-cyan-950/60 border border-cyan-900/40 px-2.5 py-1 rounded-full flex items-center gap-1">
+          <Compass className="w-3.5 h-3.5" /> สารานุกรมระบบสุริยะ
+        </span>
+      </div>
+
+      {/* แถบเลื่อนดาวเคราะห์ด้านบน (Horizontal Scroll) */}
+      <div className="w-full overflow-x-auto flex gap-2 pb-2 scrollbar-thin scrollbar-thumb-indigo-900 scrollbar-track-slate-950">
+        {ASTRO_VOCAB.map((body) => (
+          <button
+            key={body.id}
+            onClick={() => {
+              setSelectedBody(body);
+              triggerAudioText(body.zh);
+            }}
+            className={`flex-shrink-0 px-4 py-2 rounded-xl border text-sm font-bold flex items-center gap-1.5 transition-all duration-200 ${
+              selectedBody.id === body.id
+                ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-indigo-400 shadow-md shadow-indigo-500/20 scale-105'
+                : 'bg-slate-900/80 text-slate-300 border-indigo-950 hover:bg-slate-800'
+            }`}
+          >
+            <span className="text-lg">{body.symbol || body.emoji}</span>
+            <span>{body.th}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* รายละเอียดดาวเคราะห์ที่เลือกแบบพรีเมียม */}
+      {selectedBody && (
+        <div className="bg-gradient-to-b from-slate-900 to-indigo-950/80 rounded-2xl border border-indigo-900/40 p-5 space-y-5 shadow-xl relative overflow-hidden flex-grow flex flex-col justify-between">
+          
+          {/* แสงเรืองรองหลังดาวเคราะห์ */}
+          <div className={`absolute -top-24 -right-24 w-48 h-48 rounded-full bg-gradient-to-br ${selectedBody.color} opacity-20 blur-2xl`}></div>
+
+          {/* ส่วนแสดงสัญลักษณ์ใหญ่และคำศัพท์หลัก */}
+          <div className="text-center space-y-3 relative z-10 py-2">
+            <div className={`mx-auto w-24 h-24 rounded-full bg-gradient-to-br ${selectedBody.color} flex items-center justify-center text-4xl shadow-lg border border-white/10 animate-pulse`}>
+              {selectedBody.symbol || selectedBody.emoji}
+            </div>
+
+            <div className="space-y-1">
+              {/* แตะเพื่อฟังเสียง */}
+              <button 
+                onClick={() => triggerAudioText(selectedBody.zh)}
+                className="group inline-flex items-center gap-1.5 bg-slate-950/60 border border-indigo-900/60 px-3.5 py-1 rounded-full text-indigo-300 hover:text-cyan-300 hover:border-cyan-500/30 transition-all active:scale-95"
+              >
+                <Volume2 className="w-4 h-4 text-indigo-400 group-hover:animate-bounce" />
+                <span className="text-xs font-semibold">แตะเพื่อฟังเสียง</span>
+              </button>
+              
+              <h2 className="text-4xl font-extrabold tracking-wider text-white mt-1">
+                {selectedBody.zh}
+              </h2>
+              
+              <p className="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400 tracking-wide">
+                Pinyin: {selectedBody.pinyin}
+              </p>
+              
+              <p className="text-xl font-black text-slate-100 flex items-center justify-center gap-1">
+                {selectedBody.th}
+              </p>
+            </div>
+          </div>
+
+          {/* ข้อมูลดาราศาสตร์และวิเคราะห์อักษรจีน */}
+          <div className="space-y-3.5 relative z-10 bg-slate-950/60 p-4 rounded-xl border border-indigo-950">
+            <div>
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1">
+                <Info className="w-3 h-3 text-cyan-400" /> คำอธิบายทางดาราศาสตร์
+              </span>
+              <p className="text-xs text-slate-300 leading-relaxed mt-1">
+                {selectedBody.desc}
+              </p>
+            </div>
+
+            <div className="h-px bg-indigo-950"></div>
+
+            <div className="flex justify-between items-center text-xs">
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">
+                  ความหมายตามอักขระ/ระบบธาตุจีน
+                </span>
+                <span className="text-xs text-indigo-300 font-medium mt-1 inline-block">
+                  {selectedBody.element}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* ปุ่มฝึกเขียนหรือปุ่มถัดไป */}
+          <div className="flex gap-2">
+            <button 
+              onClick={() => {
+                const currentIndex = ASTRO_VOCAB.findIndex(v => v.id === selectedBody.id);
+                const nextIndex = (currentIndex + 1) % ASTRO_VOCAB.length;
+                setSelectedBody(ASTRO_VOCAB[nextIndex]);
+                triggerAudioText(ASTRO_VOCAB[nextIndex].zh);
+              }}
+              className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5 text-xs"
+            >
+              สำรวจดาวถัดไป <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ==========================================================================
+   3. COSMIC MEMORY MATCH (เกมจับคู่ฝึกทักษะ)
+   ========================================================================== */
+function MatchGameScreen({ onBack, triggerAudioText, addScore, setScreen }) {
+  const [cards, setCards] = useState([]);
+  const [flipped, setFlipped] = useState([]);
+  const [solved, setSolved] = useState([]);
+  const [moves, setMoves] = useState(0);
+  const [gameFinished, setGameFinished] = useState(false);
+
+  // เริ่มเกมใหม่ จับคู่ 6 คู่ (12 การ์ด) เพื่อประหยัดพื้นที่โมบาย
+  useEffect(() => {
+    startNewGame();
+  }, []);
+
+  const startNewGame = () => {
+    // สุ่มหยิบคำศัพท์มา 6 ตัว
+    const shuffledVocab = [...ASTRO_VOCAB]
+      .sort(() => 0.5 - Math.random())
+      .slice(0, 6);
+
+    const cardList = [];
+    shuffledVocab.forEach((item, index) => {
+      // การ์ดประเภท A: ไอคอนดาว + คำแปลไทย
+      cardList.push({
+        id: `${item.id}-a`,
+        pairId: item.id,
+        type: 'visual',
+        content: item.symbol || item.emoji,
+        th: item.th,
+        color: item.color
+      });
+      // การ์ดประเภท B: ภาษาจีน + พินอิน
+      cardList.push({
+        id: `${item.id}-b`,
+        pairId: item.id,
+        type: 'chinese',
+        content: item.zh,
+        pinyin: item.pinyin,
+        color: item.color
+      });
+    });
+
+    // สลับตำแหน่งการ์ดทั้งหมด
+    setCards(cardList.sort(() => 0.5 - Math.random()));
+    setFlipped([]);
+    setSolved([]);
+    setMoves(0);
+    setGameFinished(false);
+  };
+
+  const handleCardClick = (clickedId) => {
+    if (flipped.length === 2 || solved.includes(clickedId)) return;
+
+    // หากแตะการ์ดเดิมที่หงายอยู่
+    if (flipped.includes(clickedId)) return;
+
+    const newFlipped = [...flipped, clickedId];
+    setFlipped(newFlipped);
+
+    // หากหงาย 2 ใบแล้ว
+    if (newFlipped.length === 2) {
+      setMoves(m => m + 1);
+      const firstCard = cards.find(c => c.id === newFlipped[0]);
+      const secondCard = cards.find(c => c.id === newFlipped[1]);
+
+      if (firstCard.pairId === secondCard.pairId) {
+        // ถูกต้อง!
+        setSolved(prev => [...prev, firstCard.id, secondCard.id]);
+        setFlipped([]);
+        addScore(50); // เพิ่มคะแนน
+        
+        // พูดภาษาจีนเมื่อจับคู่ถูก
+        const chineseWord = firstCard.type === 'chinese' ? firstCard.content : secondCard.content;
+        triggerAudioText(chineseWord);
+
+        // เช็กชนะเกม
+        if (solved.length + 2 === cards.length) {
+          setGameFinished(true);
+        }
+      } else {
+        // ผิดพลาด -> พลิกกลับหลังจากผ่านไป 1 วินาที
+        setTimeout(() => {
+          setFlipped([]);
+        }, 1200);
+      }
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full space-y-4">
+      {/* ส่วนหัวด่าน */}
+      <div className="flex items-center justify-between">
+        <button 
+          onClick={onBack}
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors py-1.5 px-3 rounded-lg bg-slate-900/60 border border-slate-800"
+        >
+          <ArrowLeft className="w-4 h-4" /> เมนูหลัก
+        </button>
+        <span className="text-xs font-bold text-purple-400 bg-purple-950/60 border border-purple-900/40 px-2.5 py-1 rounded-full flex items-center gap-1">
+          <BookOpen className="w-3.5 h-3.5" /> การ์ดจับคู่คอสโม
+        </span>
+      </div>
+
+      {/* แถบรายงานจำนวนครั้ง */}
+      <div className="flex justify-between items-center px-2 text-xs">
+        <span className="text-slate-400">จำนวนที่สลับ: <strong className="text-white">{moves}</strong> ครั้ง</span>
+        <span className="text-indigo-300">จับคู่สำเร็จ: <strong className="text-white">{solved.length / 2} / 6</strong> คู่</span>
+      </div>
+
+      {/* โซนการ์ดเกม (Grid 3x4 เหมาะสำหรับมือถือ) */}
+      {!gameFinished ? (
+        <div className="grid grid-cols-3 gap-2.5 py-2 flex-grow">
+          {cards.map((card) => {
+            const isFlipped = flipped.includes(card.id) || solved.includes(card.id);
+            const isSolved = solved.includes(card.id);
+
+            return (
+              <button
+                key={card.id}
+                onClick={() => handleCardClick(card.id)}
+                className={`relative aspect-[3/4] w-full rounded-xl transition-all duration-300 transform preserve-3d cursor-pointer ${
+                  isFlipped ? 'rotate-y-180 scale-100' : 'hover:scale-102 active:scale-95 shadow-md'
+                }`}
+              >
+                {/* หน้าหลังการ์ด (ซ่อนอยู่ตอนแรก) */}
+                <div className={`absolute inset-0 w-full h-full rounded-xl flex flex-col items-center justify-center p-2 backface-hidden border ${
+                  isSolved 
+                    ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300' 
+                    : 'bg-slate-900 border-indigo-900 text-white'
+                } ${isFlipped ? 'z-10' : 'opacity-0 z-0'}`}>
+                  {card.type === 'visual' ? (
+                    <div className="text-center">
+                      <div className="text-3xl mb-1">{card.content}</div>
+                      <div className="text-[10px] font-medium text-slate-300">{card.th}</div>
+                    </div>
+                  ) : (
+                    <div className="text-center">
+                      <div className="text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400">{card.content}</div>
+                      <div className="text-[9px] text-indigo-300 mt-1">{card.pinyin}</div>
+                    </div>
+                  )}
+                </div>
+
+                {/* หน้าแรกการ์ด (แสดงตอนเริ่ม) */}
+                <div className={`absolute inset-0 w-full h-full rounded-xl bg-gradient-to-br from-indigo-950 to-slate-950 border border-indigo-800/60 flex flex-col items-center justify-center p-2 backface-hidden shadow-lg ${
+                  isFlipped ? 'opacity-0 z-0' : 'z-10'
+                }`}>
+                  <div className="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center border border-indigo-900/40 animate-pulse">
+                    <Star className="w-4 h-4 text-purple-400 fill-purple-400/20" />
+                  </div>
+                  <span className="text-[8px] text-indigo-400/80 font-semibold tracking-wider mt-1.5">Astro</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        /* จบเกมการ์ดจับคู่ */
+        <div className="flex-grow flex flex-col items-center justify-center bg-slate-900/60 rounded-2xl border border-indigo-950 p-6 text-center space-y-5">
+          <div className="w-20 h-20 rounded-full bg-emerald-950 border border-emerald-500 flex items-center justify-center text-emerald-400 mx-auto animate-bounce">
+            <Award className="w-10 h-10" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-2xl font-black text-white">ยินดีด้วยค่ะ! คู่แท้คอสโม</h3>
+            <p className="text-sm text-slate-300">
+              คุณผ่านการฝึกซ้อมความจำดาราศาสตร์ภาษาจีนอย่างสมบูรณ์แบบ
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-950/80 rounded-xl border border-indigo-950 w-full max-w-xs text-xs space-y-2">
+            <div className="flex justify-between">
+              <span className="text-slate-400">สลับการ์ดทั้งหมด:</span>
+              <strong className="text-white">{moves} ครั้ง</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">คะแนนสะสมที่ได้รับ:</span>
+              <strong className="text-emerald-400">+300 คะแนน</strong>
+            </div>
+          </div>
+
+          <div className="flex gap-2 w-full max-w-xs">
+            <button 
+              onClick={startNewGame}
+              className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4" /> เล่นอีกครั้ง
+            </button>
+            <button 
+              onClick={() => setScreen('certificate')}
+              className="flex-1 bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 shadow-md shadow-cyan-500/20"
+            >
+              <Award className="w-4 h-4" /> รับเกียรติบัตร
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ==========================================================================
+   4. SPACE FLIGHT QUIZ (ผจญภัยยานอวกาศตอบคำศัพท์)
+   ========================================================================== */
+function QuizGameScreen({ onBack, triggerAudioText, updateHighScore, setScreen }) {
+  const [questions, setQuestions] = useState([]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [quizScore, setQuizScore] = useState(0);
+  const [fuel, setFuel] = useState(100); // 100% -> คล้ายๆ พลังชีวิตของยานอวกาศ
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [answerStatus, setAnswerStatus] = useState(null); // 'correct', 'wrong'
+  const [quizEnded, setQuizEnded] = useState(false);
+
+  // สร้างคำถามชุดใหม่
+  useEffect(() => {
+    generateQuestions();
+  }, []);
+
+  const generateQuestions = () => {
+    // สุ่มคำถาม 10 ข้อ จากชุดคำศัพท์ที่มี
+    const generated = [...ASTRO_VOCAB]
+      .sort(() => 0.5 - Math.random())
+      .slice(0, 8)
+      .map((item, index) => {
+        // เลือกรูปแบบคำถาม 2 แบบ: 
+        // 1. ถามจีนหาคำแปลไทย 
+        // 2. ถามสัญลักษณ์/คำแปลหาจีน
+        const qType = Math.random() > 0.5 ? 'zh-to-th' : 'th-to-zh';
+        
+        // เตรียมตัวเลือกผิด
+        const incorrects = ASTRO_VOCAB
+          .filter(v => v.id !== item.id)
+          .sort(() => 0.5 - Math.random())
+          .slice(0, 3);
+
+        const options = [];
+        if (qType === 'zh-to-th') {
+          options.push({ text: item.th, isCorrect: true, origin: item });
+          incorrects.forEach(inc => options.push({ text: inc.th, isCorrect: false, origin: inc }));
+        } else {
+          options.push({ text: `${item.zh} (${item.pinyin})`, isCorrect: true, origin: item });
+          incorrects.forEach(inc => options.push({ text: `${inc.zh} (${inc.pinyin})`, isCorrect: false, origin: inc }));
+        }
+
+        return {
+          id: index,
+          vocab: item,
+          type: qType,
+          questionText: qType === 'zh-to-th' 
+            ? `คำว่า "${item.zh}" มีความหมายตรงกับดาวเคราะห์หรือสัญลักษณ์ใดในอวกาศ?`
+            : `ดาวเคราะห์ดวงใดหรือวัตถุอวกาศใด มีชื่อภาษาจีนว่าอย่างไร?`,
+          options: options.sort(() => 0.5 - Math.random())
+        };
+      });
+
+    setQuestions(generated);
+    setCurrentIdx(0);
+    setQuizScore(0);
+    setFuel(100);
+    setSelectedAnswer(null);
+    setAnswerStatus(null);
+    setQuizEnded(false);
+  };
+
+  const handleAnswerSelect = (option, idx) => {
+    if (selectedAnswer !== null) return; // ห้ามเลือกซ้ำ
+    setSelectedAnswer(idx);
+
+    if (option.isCorrect) {
+      setAnswerStatus('correct');
+      setQuizScore(prev => prev + 100);
+      triggerAudioText(questions[currentIdx].vocab.zh);
+    } else {
+      setAnswerStatus('wrong');
+      setFuel(prev => Math.max(0, prev - 25)); // ผิดลดยานอวกาศพลังเชื้อเพลิงหล่น 25%
+    }
+
+    // ลุยไปข้อถัดไปหลังจากพักมองผลลัพธ์แป๊บหนึ่ง
+    setTimeout(() => {
+      setSelectedAnswer(null);
+      setAnswerStatus(null);
+      
+      // ตรวจสอบเช็กเชื้อเพลิงหมด หรือผ่านข้อสุดท้าย
+      if (fuel - (option.isCorrect ? 0 : 25) <= 0) {
+        endQuizGame();
+      } else if (currentIdx + 1 >= questions.length) {
+        endQuizGame();
+      } else {
+        setCurrentIdx(prev => prev + 1);
+      }
+    }, 1500);
+  };
+
+  const endQuizGame = () => {
+    setQuizEnded(true);
+    updateHighScore(quizScore);
+  };
+
+  const currentQuestion = questions[currentIdx];
+
+  return (
+    <div className="flex flex-col h-full space-y-4">
+      {/* แถบด้านบน */}
+      <div className="flex items-center justify-between">
+        <button 
+          onClick={onBack}
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors py-1.5 px-3 rounded-lg bg-slate-900/60 border border-slate-800"
+        >
+          <ArrowLeft className="w-4 h-4" /> เมนูหลัก
+        </button>
+        <span className="text-xs font-bold text-pink-400 bg-pink-950/60 border border-pink-900/40 px-2.5 py-1 rounded-full flex items-center gap-1 animate-pulse">
+          <Rocket className="w-3.5 h-3.5" /> ผจญภัยยานอวกาศ
+        </span>
+      </div>
+
+      {!quizEnded && currentQuestion ? (
+        <div className="flex-grow flex flex-col justify-between space-y-4">
+          
+          {/* แผงควบคุมยานอวกาศ (Dashboard & Fuel Gauge) */}
+          <div className="bg-slate-900/80 p-3.5 rounded-xl border border-indigo-950 space-y-2.5">
+            <div className="flex justify-between text-[11px] font-bold text-slate-400">
+              <span className="flex items-center gap-1">
+                <Rocket className="w-3.5 h-3.5 text-cyan-400 transform -rotate-45" /> ยานพาลุยระบบสุริยะ
+              </span>
+              <span>พลังขับเคลื่อน (เชื้อเพลิง): {fuel}%</span>
+            </div>
+            
+            {/* แถบหลอดแก้วเชื้อเพลิง */}
+            <div className="w-full bg-slate-950 h-3 rounded-full overflow-hidden border border-slate-800 p-0.5">
+              <div 
+                className={`h-full rounded-full transition-all duration-500 ${
+                  fuel <= 30 ? 'bg-red-500 animate-pulse' : fuel <= 60 ? 'bg-yellow-400' : 'bg-gradient-to-r from-emerald-500 to-cyan-500'
+                }`}
+                style={{ width: `${fuel}%` }}
+              ></div>
+            </div>
+
+            <div className="flex justify-between text-xs pt-1">
+              <span className="text-slate-400">ข้อที่: <strong className="text-white">{currentIdx + 1} / {questions.length}</strong></span>
+              <span className="text-pink-400 font-bold">คะแนนปัจจุบัน: {quizScore}</span>
+            </div>
+          </div>
+
+          {/* อนิเมชันยานอวกาศกำลังบิน */}
+          <div className="relative h-28 w-full bg-slate-950 rounded-xl border border-indigo-950/50 flex items-center justify-center overflow-hidden">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_var(--tw-gradient-stops))] from-indigo-900/10 via-transparent to-transparent"></div>
+            
+            {/* แสงจำลองดาวยิงผ่าน */}
+            <div className="absolute h-0.5 w-6 bg-indigo-500/40 top-8 left-10 rounded animate-ping"></div>
+            <div className="absolute h-0.5 w-8 bg-cyan-500/30 bottom-12 right-12 rounded animate-pulse"></div>
+
+            <div className="flex flex-col items-center space-y-1.5 text-center relative z-10">
+              <div className="text-4xl animate-bounce">
+                {currentQuestion.vocab.symbol || currentQuestion.vocab.emoji}
+              </div>
+              <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                สัญลักษณ์ดาวที่โจทย์กําหนด
+              </span>
+            </div>
+          </div>
+
+          {/* แผงคำถามอักษรยักษ์ */}
+          <div className="bg-slate-900 rounded-2xl border border-indigo-900/40 p-5 space-y-3 flex-grow flex flex-col justify-center">
+            <h4 className="text-sm text-slate-300 font-medium text-center">
+              {currentQuestion.questionText}
+            </h4>
+            
+            {currentQuestion.type === 'zh-to-th' ? (
+              <div className="text-center py-2">
+                <span className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 tracking-wider">
+                  {currentQuestion.vocab.zh}
+                </span>
+                <span className="block text-sm text-indigo-300 font-bold mt-1">({currentQuestion.vocab.pinyin})</span>
+              </div>
+            ) : (
+              <div className="text-center py-2">
+                <span className="text-3xl font-extrabold text-white">
+                  "{currentQuestion.vocab.th}"
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* ปุ่มตัวเลือกคำตอบ */}
+          <div className="grid grid-cols-1 gap-2.5">
+            {currentQuestion.options.map((option, idx) => {
+              let btnClass = "bg-slate-900 hover:bg-slate-800 text-slate-200 border-indigo-950";
+              let iconElement = <HelpCircle className="w-4 h-4 text-slate-500" />;
+
+              if (selectedAnswer !== null) {
+                if (option.isCorrect) {
+                  btnClass = "bg-emerald-950/80 border-emerald-500 text-emerald-300 shadow-lg shadow-emerald-500/10";
+                  iconElement = <CheckCircle2 className="w-4 h-4 text-emerald-400 animate-bounce" />;
+                } else if (selectedAnswer === idx) {
+                  btnClass = "bg-red-950/80 border-red-500 text-red-300";
+                  iconElement = <XCircle className="w-4 h-4 text-red-400 animate-shake" />;
+                } else {
+                  btnClass = "opacity-40 bg-slate-950 text-slate-500 border-slate-900 cursor-not-allowed";
+                }
+              }
+
+              return (
+                <button
+                  key={idx}
+                  disabled={selectedAnswer !== null}
+                  onClick={() => handleAnswerSelect(option, idx)}
+                  className={`w-full p-3.5 rounded-xl border text-left font-bold text-sm flex items-center justify-between transition-all active:scale-98 ${btnClass}`}
+                >
+                  <span>{option.text}</span>
+                  {iconElement}
+                </button>
+              );
+            })}
+          </div>
+
+        </div>
+      ) : (
+        /* จบการผจญภัยอวกาศ */
+        <div className="flex-grow flex flex-col items-center justify-center bg-slate-900/60 rounded-2xl border border-indigo-950 p-6 text-center space-y-6">
+          <div className="relative">
+            <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 opacity-75 blur-md"></div>
+            <div className="relative w-20 h-20 rounded-full bg-slate-900 border border-pink-500 flex items-center justify-center text-pink-400 mx-auto animate-bounce">
+              <Rocket className="w-10 h-10 transform -rotate-45" />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <h3 className="text-2xl font-black text-white">สิ้นสุดการสำรวจระบบสุริยะ!</h3>
+            <p className="text-xs text-slate-300">
+              {fuel <= 0 
+                ? 'ยานเชื้อเพลิงหมดเนื่องจากเจอพายุฝนดาวตก! แต่นี่คือจุดเริ่มต้นการเรียนรู้ที่ดีเยี่ยม' 
+                : 'คุณพายานอวกาศผ่านด่านมาได้อย่างปลอดภัยแบบอัศจรรย์'}
+            </p>
+          </div>
+
+          <div className="p-4 bg-slate-950/80 rounded-xl border border-indigo-950 w-full max-w-xs text-xs space-y-2">
+            <div className="flex justify-between">
+              <span className="text-slate-400">สถานะยานบิน:</span>
+              <strong className={fuel <= 0 ? "text-red-400" : "text-emerald-400"}>
+                {fuel <= 0 ? "พังทลายเสียหาย" : "ลงจอดอย่างปลอดภัย"}
+              </strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">คะแนนอวกาศที่ทำได้:</span>
+              <strong className="text-pink-400 font-extrabold text-sm">{quizScore} คะแนน</strong>
+            </div>
+          </div>
+
+          <div className="flex gap-2 w-full max-w-xs">
+            <button 
+              onClick={generateQuestions}
+              className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4" /> เริ่มใหม่
+            </button>
+            <button 
+              onClick={() => setScreen('certificate')}
+              className="flex-1 bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 shadow-md shadow-pink-500/20"
+            >
+              <Award className="w-4 h-4" /> รับเกียรติบัตร
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ==========================================================================
+   5. CERTIFICATE SCREEN (ใบประกาศนียบัตรอัจฉริยะประดับประดา)
+   ========================================================================== */
+function CertificateScreen({ onBack }) {
+  return (
+    <div className="flex flex-col h-full space-y-4">
+      {/* ส่วนหัว */}
+      <div className="flex justify-end">
+        <button 
+          onClick={onBack}
+          className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors py-1.5 px-3 rounded-lg bg-slate-900/60 border border-slate-800"
+        >
+          กลับหน้าหลัก <ArrowLeft className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* บัตรเกียรติบัตรคลาสสิกสไตล์อวกาศ */}
+      <div className="bg-slate-900 rounded-2xl border-4 border-yellow-500/60 p-6 text-center space-y-5 relative overflow-hidden shadow-2xl flex-grow flex flex-col justify-between">
+        
+        {/* ลวดลายตกแต่งขอบมุมสีทอง */}
+        <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-yellow-400"></div>
+        <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-yellow-400"></div>
+        <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-yellow-400"></div>
+        <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-yellow-400"></div>
+        
+        {/* แสงรัศมีดาวด้านหลัง */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 rounded-full bg-yellow-400 opacity-5 blur-3xl"></div>
+
+        <div className="space-y-1 relative z-10">
+          <span className="text-[10px] font-extrabold tracking-widest text-yellow-400 uppercase">
+            เกียรติบัตรแห่งความพยายามอันยิ่งใหญ่
+          </span>
+          <h2 className="text-xl font-black text-white tracking-tight">
+            ผู้พิทักษ์ภาษาจีนดาราศาสตร์
+          </h2>
+          <div className="h-0.5 w-16 bg-yellow-500 mx-auto my-1"></div>
+        </div>
+
+        <div className="space-y-3 relative z-10 my-4">
+          <p className="text-xs text-slate-300">
+            ใบประกาศเกียรติคุณฉบับนี้ออกไว้เพื่อแสดงว่าท่านได้รับความรู้และผ่านด่านการทดสอบ
+          </p>
+          <div className="py-2.5 px-4 bg-slate-950/80 rounded-xl border border-indigo-950 inline-block max-w-[250px] mx-auto">
+            <span className="text-base font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-white">
+              นักสำรวจผู้กล้าหาญ
+            </span>
+          </div>
+          <p className="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto">
+            ผู้สำเร็จการศึกษาดาราศาสตร์ควบคู่ภาษาจีน ผ่านภารกิจอันท้าทายในวิชาบูรณาการระบบสุริยะ
+          </p>
+        </div>
+
+        {/* ตราประทับและผู้รับรองอย่างเป็นทางการ */}
+        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-800 relative z-10 text-[10px]">
+          <div className="flex flex-col items-center justify-end space-y-1">
+            <span className="text-slate-400 font-medium">ออกใบรับรองโดย</span>
+            <span className="text-slate-300 font-bold">นางสาว รจนา ปวงชนะชัย</span>
+            <span className="text-slate-500">ผู้พัฒนาฝ่ายวิชาการ ม.6/6</span>
+          </div>
+          
+          <div className="flex flex-col items-center justify-center">
+            <div className="w-12 h-12 rounded-full border-2 border-yellow-500/50 flex items-center justify-center bg-slate-950 p-1">
+              <Star className="w-6 h-6 text-yellow-400 fill-yellow-400/20" />
+            </div>
+            <span className="text-yellow-400 font-bold mt-1 text-[8px] uppercase tracking-wider">AstroChinese</span>
+          </div>
+        </div>
+      </div>
+
+      <button 
+        onClick={onBack}
+        className="w-full bg-gradient-to-r from-yellow-500 to-amber-600 hover:from-yellow-400 hover:to-amber-500 text-slate-950 font-black py-3 px-4 rounded-xl text-xs transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5"
+      >
+        กลับไปเรียนรู้ต่อในเมนูหลัก
+      </button>
+    </div>
+  );
+}
